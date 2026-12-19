@@ -1,0 +1,55 @@
+name: Build XenoGram
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Apply XenoGram patch
+        run: |
+          unzip -o xenogram-patch.zip -x badges.json
+          sed -i "s#YOUR_NAME/YOUR_REPO#${{ github.repository }}#" TMessagesProj/src/main/java/com/exteragram/messenger/badges/StarBadges.kt
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install SDK parts
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "ndk;29.0.14206865" "build-tools;36.0.0" "platforms;android-37" || true
+
+      - name: Create API_KEYS
+        run: |
+          cat > API_KEYS <<KEYS
+          APP_ID = ${{ secrets.35456329 }}
+          APP_HASH = "${{ secrets.cacd89633dd0e2e862ab09982d937c30 }}"
+          MAPS_V2_API = none
+          SIGNING_KEY_PASSWORD = xenogram-store-2026
+          SIGNING_KEY_ALIAS = xenogram
+          SIGNING_KEY_STORE_PASSWORD = xenogram-store-2026
+          KEYS
+
+      - name: Build APK
+        run: ./gradlew :TMessagesProj:assembleLiteArm64Debug --stacktrace
+
+      - name: Publish APK to Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(find TMessagesProj/build/outputs/apk -name "*.apk" | head -n 1)
+          cp "$APK" XenoGram.apk
+          gh release create "build-${{ github.run_number }}" XenoGram.apk --title "XenoGram build ${{ github.run_number }}" --notes "Debug build" --repo "${{ github.repository }}"
