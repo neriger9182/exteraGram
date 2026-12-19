@@ -35,8 +35,8 @@ jobs:
       - name: Create API_KEYS
         run: |
           cat > API_KEYS <<KEYS
-          APP_ID = ${{ secrets.35456329 }}
-          APP_HASH = "${{ secrets.cacd89633dd0e2e862ab09982d937c30 }}"
+          APP_ID = ${{ secrets.APP_ID }}
+          APP_HASH = "${{ secrets.APP_HASH }}"
           MAPS_V2_API = none
           SIGNING_KEY_PASSWORD = xenogram-store-2026
           SIGNING_KEY_ALIAS = xenogram
